@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #8faa8b;
+      font-family: 'Arial', sans-serif;
+    }
+
+    .calculator {
+      background: #2c5a40;
+      border-radius: 22px;
+      padding: 22px 22px 32px;
+      width: 340px;
+      box-shadow:
+        6px 14px 40px rgba(0,0,0,0.4),
+        2px 5px 12px rgba(0,0,0,0.25),
+        inset 1px 1px 0 rgba(255,255,255,0.1),
+        inset -1px -1px 0 rgba(0,0,0,0.08);
+    }
+
+    /* ── Display ── */
+    .display-wrapper {
+      background: #b8c9a0;
+      border-radius: 8px;
+      padding: 4px 4px 6px;
+      margin-bottom: 18px;
+      box-shadow:
+        inset 2px 3px 8px rgba(0,0,0,0.38),
+        inset 1px 1px 3px rgba(0,0,0,0.22),
+        inset -1px -1px 4px rgba(255,255,255,0.06);
+    }
+
+    .display-inner {
+      background: #c8d9a8;
+      border-radius: 5px;
+      padding: 8px 12px 6px;
+      min-height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .display-inner::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 55%);
+      pointer-events: none;
+      border-radius: 5px;
+    }
+
+    .display-expression {
+      font-size: 11px;
+      color: #5a7a4a;
+      font-family: 'Courier New', monospace;
+      min-height: 14px;
+      letter-spacing: 0.5px;
+      opacity: 0.8;
+    }
+
+    .display-value {
+      font-family: 'Courier New', monospace;
+      font-size: 32px;
+      font-weight: bold;
+      color: #1a3a20;
+      letter-spacing: 2px;
+      line-height: 1;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.15);
+    }
+
+    /* LCD segment shimmer */
+    .display-value.blink {
+      opacity: 0.4;
+      transition: opacity 0.05s;
+    }
+
+    /* ── Button grid ── */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    /* ── Base button ── */
+    .btn {
+      border: none;
+      cursor: pointer;
+      border-radius: 50%;
+      width: 100%;
+      aspect-ratio: 1;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e8f0e0;
+      background: #2a5438;
+      box-shadow:
+        3px 5px 0 #1a3828,
+        4px 7px 7px rgba(0,0,0,0.35),
+        inset 1px 1px 0 rgba(255,255,255,0.15),
+        inset -1px -1px 0 rgba(0,0,0,0.1);
+      transition: transform 0.06s, box-shadow 0.06s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      outline: none;
+    }
+
+    .btn:hover {
+      background: #305e3e;
+    }
+
+    .btn:active,
+    .btn.pressed {
+      transform: translate(2px, 4px);
+      box-shadow:
+        1px 1px 0 #1a3828,
+        1px 2px 3px rgba(0,0,0,0.3),
+        inset 1px 1px 5px rgba(0,0,0,0.28);
+    }
+
+    /* ── Pill / wide buttons ── */
+    .btn-pill {
+      border-radius: 999px;
+      aspect-ratio: unset;
+      padding: 0 10px;
+      height: 38px;
+    }
+
+    /* ON/AC */
+    .btn-onac {
+      background: #e8620a;
+      color: #fff;
+      border-radius: 19px 6px 6px 19px;
+      box-shadow:
+        3px 5px 0 #a04208,
+        4px 7px 7px rgba(0,0,0,0.35),
+        inset 1px 1px 0 rgba(255,255,255,0.28),
+        inset -1px -1px 0 rgba(0,0,0,0.12);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-onac:hover {
+      background: #f0720a;
+    }
+
+    .btn-onac:active,
+    .btn-onac.pressed {
+      transform: translate(2px, 4px);
+      box-shadow:
+        1px 1px 0 #a04208,
+        1px 2px 3px rgba(0,0,0,0.3),
+        inset 1px 1px 5px rgba(0,0,0,0.32);
+    }
+
+    /* Small top-row buttons (GT, ►, ÷, MRC, M+, M-) */
+    .btn-sm {
+      border-radius: 6px;
+      aspect-ratio: unset;
+      height: 38px;
+      font-size: 12px;
+    }
+
+    /* Tall equals button */
+    .btn-equals {
+      border-radius: 14px;
+      aspect-ratio: unset;
+      grid-row: span 2;
+      width: 100%;
+      height: 100%;
+      font-size: 22px;
+    }
+
+    /* Wide zero */
+    .btn-zero {
+      grid-column: span 2;
+      border-radius: 999px;
+      aspect-ratio: unset;
+    }
+
+    /* Operator highlight */
+    .btn-op {
+      color: #fff;
+      font-size: 18px;
+    }
+
+    /* Number keys slight lighter tint */
+    .btn-num {
+      background: #305c42;
+      box-shadow:
+        3px 5px 0 #1e3c2c,
+        4px 7px 7px rgba(0,0,0,0.35),
+        inset 1px 1px 0 rgba(255,255,255,0.17),
+        inset -1px -1px 0 rgba(0,0,0,0.1);
+    }
+    .btn-num:hover { background: #366648; }
+    .btn-num:active, .btn-num.pressed {
+      transform: translate(2px, 4px);
+      box-shadow:
+        1px 1px 0 #1e3c2c,
+        1px 2px 3px rgba(0,0,0,0.3),
+        inset 1px 1px 5px rgba(0,0,0,0.28);
+    }
+
+    /* Row spacer to separate top utility rows */
+    .row-gap {
+      grid-column: 1 / -1;
+      height: 2px;
+    }
+  </style>
+</head>
+<body>
+<div class="calculator" id="calc">
+
+  <!-- Display -->
+  <div class="display-wrapper">
+    <div class="display-inner">
+      <div class="display-expression" id="expression">&nbsp;</div>
+      <div class="display-value" id="display">0.</div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-grid">
+
+    <!-- Row 1: ON/AC  GT  ◀  ÷ -->
+    <button class="btn btn-pill btn-onac"   data-action="clear"     >ON/AC</button>
+    <button class="btn btn-sm"              data-action="gt"        >GT</button>
+    <button class="btn btn-sm"              data-action="backspace"  >&#9668;</button>
+    <button class="btn btn-sm btn-op"       data-action="op" data-op="÷">÷</button>
+
+    <!-- Row 2: MRC  M+  M-  × -->
+    <button class="btn btn-sm"              data-action="mrc"       >MRC</button>
+    <button class="btn btn-sm"              data-action="mplus"     >M+</button>
+    <button class="btn btn-sm"              data-action="mminus"    >M−</button>
+    <button class="btn btn-sm btn-op"       data-action="op" data-op="×">×</button>
+
+    <!-- Row 3: 7  8  9  − -->
+    <button class="btn btn-num"             data-action="digit" data-digit="7">7</button>
+    <button class="btn btn-num"             data-action="digit" data-digit="8">8</button>
+    <button class="btn btn-num"             data-action="digit" data-digit="9">9</button>
+    <button class="btn btn-op"              data-action="op" data-op="−">−</button>
+
+    <!-- Row 4: 4  5  6  + -->
+    <button class="btn btn-num"             data-action="digit" data-digit="4">4</button>
+    <button class="btn btn-num"             data-action="digit" data-digit="5">5</button>
+    <button class="btn btn-num"             data-action="digit" data-digit="6">6</button>
+    <button class="btn btn-op"              data-action="op" data-op="+">+</button>
+
+    <!-- Row 5: 1  2  3  = (tall, spans rows 5-6) -->
+    <button class="btn btn-num"             data-action="digit" data-digit="1">1</button>
+    <button class="btn btn-num"             data-action="digit" data-digit="2">2</button>
+    <button class="btn btn-num"             data-action="digit" data-digit="3">3</button>
+    <button class="btn btn-equals btn-op"   data-action="equals"            >=</button>
+
+    <!-- Row 6: 0 (wide)  . -->
+    <button class="btn btn-num btn-zero"    data-action="digit" data-digit="0">0</button>
+    <button class="btn btn-num"             data-action="decimal"           >.</button>
+
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  let current     = '0';
+  let operand     = null;
+  let operator    = null;
+  let justEvaled  = false;
+  let memory      = 0;
+  let gtRegister  = 0;
+  let expressionStr = '';
+
+  // ── Display helpers ──
+  const displayEl    = document.getElementById('display');
+  const expressionEl = document.getElementById('expression');
+
+  function formatNumber(n) {
+    if (isNaN(n) || !isFinite(n)) return 'E';
+    // Remove trailing zeros but keep one decimal if needed
+    let s = parseFloat(n.toPrecision(10)).toString();
+    // max 10 chars
+    if (s.replace('-','').replace('.','').length > 10) {
+      s = parseFloat(n.toExponential(4)).toString();
+    }
+    return s;
+  }
+
+  function updateDisplay() {
+    let val = current;
+    // Always show a trailing dot for LCD feel when integer
+    let shown = val;
+    if (!shown.includes('.') && !shown.includes('e') && shown !== 'E') {
+      shown += '.';
+    }
+    displayEl.textContent = shown;
+    expressionEl.textContent = expressionStr || '\u00a0';
+  }
+
+  function blinkDisplay() {
+    displayEl.classList.add('blink');
+    setTimeout(() => displayEl.classList.remove('blink'), 80);
+  }
+
+  // ── Core logic ──
+  function inputDigit(d) {
+    if (justEvaled) { current = d; justEvaled = false; expressionStr = ''; }
+    else if (current === '0') current = d;
+    else if (current.replace('-','').length < 10) current += d;
+    updateDisplay();
+  }
+
+  function inputDecimal() {
+    if (justEvaled) { current = '0.'; justEvaled = false; }
+    else if (!current.includes('.')) current += '.';
+    updateDisplay();
+  }
+
+  function inputOperator(op) {
+    if (operator && !justEvaled) {
+      const result = compute(parseFloat(operand), parseFloat(current), operator);
+      operand = String(result);
+      current = formatNumber(result);
+    } else {
+      operand = current;
+    }
+    operator = op;
+    justEvaled = false;
+    expressionStr = current + ' ' + op;
+    current = operand; // show operand while waiting for next number
+    // Actually let the next digit reset current
+    justEvaled = true; // reuse flag: next digit clears current
+    updateDisplay();
+  }
+
+  function compute(a, b, op) {
+    switch (op) {
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? NaN : a / b;
+    }
+    return b;
+  }
+
+  function equals() {
+    if (operator === null) return;
+    const a = parseFloat(operand);
+    const b = parseFloat(current);
+    const result = compute(a, b, operator);
+    const res = isNaN(result) || !isFinite(result) ? 'E' : formatNumber(result);
+    expressionStr = formatNumber(a) + ' ' + operator + ' ' + formatNumber(b) + ' =';
+    gtRegister += (isNaN(result) ? 0 : result);
+    current = res;
+    operand = null;
+    operator = null;
+    justEvaled = true;
+    blinkDisplay();
+    updateDisplay();
+  }
+
+  function clearAll() {
+    current = '0';
+    operand = null;
+    operator = null;
+    justEvaled = false;
+    expressionStr = '';
+    blinkDisplay();
+    updateDisplay();
+  }
+
+  function backspace() {
+    if (justEvaled) return;
+    if (current.length > 1) current = current.slice(0, -1);
+    else current = '0';
+    updateDisplay();
+  }
+
+  function mrc() {
+    current = formatNumber(memory);
+    justEvaled = true;
+    updateDisplay();
+  }
+
+  function mplus() {
+    memory += parseFloat(current) || 0;
+    blinkDisplay();
+  }
+
+  function mminus() {
+    memory -= parseFloat(current) || 0;
+    blinkDisplay();
+  }
+
+  function gt() {
+    current = formatNumber(gtRegister);
+    justEvaled = true;
+    expressionStr = 'GT';
+    updateDisplay();
+  }
+
+  // ── Button click handler ──
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('mousedown', () => btn.classList.add('pressed'));
+    btn.addEventListener('mouseup',   () => btn.classList.remove('pressed'));
+    btn.addEventListener('mouseleave',() => btn.classList.remove('pressed'));
+
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      if (action === 'digit')    inputDigit(btn.dataset.digit);
+      if (action === 'decimal')  inputDecimal();
+      if (action === 'op')       inputOperator(btn.dataset.op);
+      if (action === 'equals')   equals();
+      if (action === 'clear')    clearAll();
+      if (action === 'backspace') backspace();
+      if (action === 'mrc')      mrc();
+      if (action === 'mplus')    mplus();
+      if (action === 'mminus')   mminus();
+      if (action === 'gt')       gt();
+    });
+  });
+
+  // ── Keyboard support ──
+  const keyMap = {
+    '0':'digit:0','1':'digit:1','2':'digit:2','3':'digit:3','4':'digit:4',
+    '5':'digit:5','6':'digit:6','7':'digit:7','8':'digit:8','9':'digit:9',
+    '.':'decimal',',':'decimal',
+    '+':'op:+','-':'op:−','*':'op:×','/':'op:÷',
+    'Enter':'equals','=':'equals',
+    'Backspace':'backspace','Delete':'clear','Escape':'clear'
+  };
+
+  document.addEventListener('keydown', e => {
+    const mapped = keyMap[e.key];
+    if (!mapped) return;
+    e.preventDefault();
+
+    // Find matching button and flash it
+    let btn = null;
+    if (mapped.startsWith('digit:')) {
+      btn = document.querySelector(`[data-action="digit"][data-digit="${mapped.split(':')[1]}"]`);
+      inputDigit(mapped.split(':')[1]);
+    } else if (mapped.startsWith('op:')) {
+      const op = mapped.split(':')[1];
+      btn = document.querySelector(`[data-action="op"][data-op="${op}"]`);
+      inputOperator(op);
+    } else if (mapped === 'decimal') {
+      btn = document.querySelector('[data-action="decimal"]');
+      inputDecimal();
+    } else if (mapped === 'equals') {
+      btn = document.querySelector('[data-action="equals"]');
+      equals();
+    } else if (mapped === 'backspace') {
+      btn = document.querySelector('[data-action="backspace"]');
+      backspace();
+    } else if (mapped === 'clear') {
+      btn = document.querySelector('[data-action="clear"]');
+      clearAll();
+    }
+
+    if (btn) {
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 120);
+    }
+  });
+
+  updateDisplay();
+</script>
+</body>
+</html>
