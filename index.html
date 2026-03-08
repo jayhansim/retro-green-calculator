@@ -306,14 +306,14 @@
   }
 
   function updateDisplay() {
-    let val = current;
-    // Always show a trailing dot for LCD feel when integer
-    let shown = val;
-    if (!shown.includes('.') && !shown.includes('e') && shown !== 'E') {
-      shown += '.';
+    displayEl.textContent = current;
+
+    // While actively typing second operand, show full "a op b" live
+    if (operator && operand !== null && !justEvaled) {
+      expressionEl.textContent = formatNumber(parseFloat(operand)) + ' ' + operator + ' ' + current;
+    } else {
+      expressionEl.textContent = expressionStr || '\u00a0';
     }
-    displayEl.textContent = shown;
-    expressionEl.textContent = expressionStr || '\u00a0';
   }
 
   function blinkDisplay() {
@@ -323,7 +323,7 @@
 
   // ── Core logic ──
   function inputDigit(d) {
-    if (justEvaled) { current = d; justEvaled = false; expressionStr = ''; }
+    if (justEvaled) { current = d; justEvaled = false; }
     else if (current === '0') current = d;
     else if (current.replace('-','').length < 10) current += d;
     updateDisplay();
